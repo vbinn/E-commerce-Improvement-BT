@@ -1,60 +1,64 @@
-
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nguyễn Văn Bình - CSS Cơ Bản</title>
+    <title>Nguyễn Văn Bình | Hồ sơ thực hành CSS</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <main class="cv">
+        <header class="profile">
+            <img class="avatar" src="images/spider.jpg" alt="Ảnh đại diện của Nguyễn Văn Bình" width="120" height="120">
+            <div>
+                <h1>Nguyễn Văn Bình</h1>
+                <p>Phát triển ứng dụng TMĐT · MSSV 89244020111</p>
+                <a href="https://github.com/Vbinn" target="_blank" rel="noopener noreferrer">GitHub · @Vbinn</a>
+            </div>
+        </header>
 
-    <header>
-        <h1>Thông tin sinh viên</h1>
-        <p>Học phần: Phát triển ứng dụng TMĐT</p>
-    </header>
-
-    <main>
-        <section class="profile">
-            <h2>Giới thiệu bản thân</h2>
-
-            <img src="images/spider.jpg"
-                 alt="Ảnh đại diện Nguyễn Văn Bình"
-                 class="avatar">
-
-            <h3>Nguyễn Văn Bình</h3>
-
-            <p><strong>MSSV:</strong> 89244020111</p>
-
-            <p>
-                <strong>Lớp học phần:</strong>
-                Phát triển ứng dụng TMĐT
-            </p>
-
-            <p>
-                <strong>GitHub cá nhân:</strong>
-                <a href="https://github.com/Vbinn"
-                   target="_blank"
-                   rel="noopener noreferrer">
-                    Xem GitHub của tôi
-                </a>
-            </p>
+        <section aria-labelledby="intro-title">
+            <h2 id="intro-title">Giới thiệu</h2>
+            <p>Trong bài thực hành Lab 04 - CSS cơ bản, em được tìm hiểu cách sử dụng CSS để thiết kế và định dạng giao diện website. Mục tiêu của bài thực hành là giúp em biết cách thay đổi màu sắc, phông chữ, kích thước, khoảng cách và bố cục của các thành phần HTML.</p>
+            <p>Thông qua các bài tập, em hiểu rõ hơn vai trò của CSS trong việc giúp website trở nên đẹp mắt, dễ nhìn và thuận tiện cho người sử dụng. Đây cũng là những kiến thức cơ bản để em có thể áp dụng vào việc xây dựng giao diện website thương mại điện tử sau này.</p>
         </section>
 
-        <section class="lab">
-            <h2>Giới thiệu bài thực hành CSS</h2>
-            <p>
-                Bài thực hành CSS cơ bản giúp em tìm hiểu
-                cách định dạng giao diện website bằng CSS,
-                bao gồm màu sắc, phông chữ, bố cục,
-                khoảng cách và các bộ chọn CSS.
-            </p>
+        <section aria-labelledby="exercises-title">
+            <h2 id="exercises-title">Exercise Lab 04</h2>
+            <ul class="exercises">
+                <li><a href="Lab%2004/lab04-exercise01.html">Bài 01</a></li>
+                <li><a href="Lab%2004/lab04-exercise02.html">Bài 02</a></li>
+                <li><a href="Lab%2004/lab04-exercise03.html">Bài 03</a></li>
+                <li><a href="Lab%2004/lab04-exercise04.html">Bài 04</a></li>
+                <li><a href="Lab%2004/lab04-exercise05.html">Bài 05</a></li>
+                <li><a href="Lab%2004/lab04-exercise06.html">Bài 06</a></li>
+                <li><a href="Lab%2004/lab04-exercise07.html">Bài 07</a></li>
+                <li><a href="Lab%2004/lab04-exercise08.html">Bài 08</a></li>
+                <li><a href="Lab%2004/lab04-exercise09.html">Bài 09</a></li>
+                <li><a href="Lab%2004/lab04-exercise10.html">Bài 10</a></li>
+                <li><a href="Lab%2004/lab04-exercise11.html">Bài 11</a></li>
+                <li><a href="Lab%2004/lab04-exercise12.html">Bài 12</a></li>
+                <li><a href="Lab%2004/lab04-exercise13.html">Bài 13</a></li>
+            </ul>
+        </section>
+
+        <section aria-labelledby="skills-title">
+            <h2 id="skills-title">Kiến thức và kỹ năng</h2>
+            <p>Qua quá trình tìm hiểu và thực hành CSS cơ bản, em đã tiếp cận được những kiến thức và kỹ năng sau:</p>
+            <ul>
+                <li><strong>Các cách sử dụng CSS:</strong> có ba cách viết CSS là Inline, Internal và External. Mỗi cách có vị trí viết khác nhau, nhưng đều dùng để thay đổi giao diện của trang HTML.</li>
+                <li><strong>CSS Selectors:</strong> học cách lựa chọn các phần tử HTML để định dạng thông qua tên thẻ, class, id, thuộc tính và các bộ chọn khác.</li>
+                <li><strong>CSS Cascade và Specificity:</strong> hiểu rằng khi một phần tử có nhiều quy tắc CSS cùng áp dụng thì trình duyệt sẽ dựa vào mức độ ưu tiên để xác định kiểu hiển thị.</li>
+                <li><strong>CSS Box Model:</strong> nắm được cách các phần tử HTML được hiển thị trong một hộp gồm nội dung, padding, border và margin. Nhờ đó,có thể điều chỉnh bố cục website hợp lý hơn.</li>
+                <li><strong>Background và màu sắc:</strong> học cách thay đổi màu nền, sử dụng hình nền và điều chỉnh vị trí hình ảnh để giao diện trực quan hơn đẹp mắt.</li>
+                <li><strong>Fonts và Paragraphs:</strong> biết cách thay đổi phông chữ, kích thước chữ, khoảng cách dòng và căn chỉnh văn bản bằng CSS để dễ đọc hơn.</li>
+            </ul>
+        </section>
+
+        <section aria-labelledby="review-title">
+            <h2 id="review-title">Tự đánh giá</h2>
+            <p>Qua Lab 04, em đã có thể áp dụng các bộ chọn và thuộc tính CSS cơ bản để định dạng trang HTML. Em muốn luyện thêm cách sắp xếp bố cục và kiểm tra giao diện trên nhiều kích thước màn hình.</p>
         </section>
     </main>
-
-    <footer>
-        <p>Nguyễn Văn Bình - 89244020111</p>
-    </footer>
-
 </body>
 </html>
