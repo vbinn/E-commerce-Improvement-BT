@@ -1,5 +1,7 @@
-# E-commerce-UI-Improvement-BT-1
-# MINI MODE – Giao diện website thương mại điện tử
+# E-commerce-Improvement-BT
+# Bài tập cá nhân 2 - Xây dựng trang web bằng CSS
+## Trong bài thực hành Lab 04 – CSS cơ bản, em được tìm hiểu cách sử dụng CSS để thiết kế và định dạng giao diện website. Mục tiêu của bài thực hành là giúp em biết cách thay đổi màu sắc, phông chữ, kích thước, khoảng cách và bố cục của các thành phần HTML. Thông qua các bài tập, em hiểu rõ hơn vai trò của CSS trong việc giúp website trở nên đẹp mắt, dễ nhìn và thuận tiện cho người sử dụng. Đây cũng là những kiến thức cơ bản để em có thể áp dụng vào việc xây dựng giao diện website thương mại điện tử sau này.
+# Bài tập cá nhân 1 - MINI MODE – Giao diện website thương mại điện tử
 
 ## 1. Giới thiệu
 
