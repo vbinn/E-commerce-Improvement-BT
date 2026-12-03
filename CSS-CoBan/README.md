@@ -47,6 +47,7 @@ E-commerce-Improvement-BT/
 │       ├── Exercise11/
 │       ├── Exercise12/
 │       ├── Exercise13/
+│       ├── Lab04.pdf
 │       ├── images/
 ```
 
