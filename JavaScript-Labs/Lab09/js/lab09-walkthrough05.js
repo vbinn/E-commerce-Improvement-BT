@@ -9,4 +9,11 @@ function outputBox(num) {
    return box;
 }
 
-/* your code goes here */
+window.addEventListener("load", function () {
+   var boxes = document.querySelectorAll(".movingDiv");
+   for (var i = 0; i < boxes.length; i++) {
+      boxes[i].addEventListener("mouseover", function (e) {
+         alert("triggered by " + e.target.id);
+      });
+   }
+});
