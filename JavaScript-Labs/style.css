@@ -140,6 +140,120 @@ a:focus-visible {
     text-decoration: underline;
 }
 
+.labs-home {
+    --page-padding: clamp(1rem, 4vw, 2.5rem);
+    max-width: 74rem;
+    padding: 0 var(--page-padding) var(--page-padding);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(1rem, 3vw, 1.75rem);
+}
+
+.labs-header {
+    margin-inline: calc(-1 * var(--page-padding));
+    padding: 0 var(--page-padding) var(--page-padding);
+    border-radius: calc(0.75rem - 1px) calc(0.75rem - 1px) 0 0;
+    background: linear-gradient(120deg, #122c47, #174d73);
+    color: #fff;
+}
+
+.lab-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: var(--page-padding);
+    padding-block: 0.75rem;
+    border-bottom: 1px solid #ffffff40;
+}
+
+.lab-nav a {
+    padding: 0.55rem clamp(0.65rem, 3vw, 1.25rem);
+    border: 1px solid #ffffff40;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.labs-header a,
+.labs-header .profile p {
+    color: #f0f7ff;
+}
+
+.labs-header a:focus-visible {
+    outline-color: #fff;
+}
+
+.lab-nav a:hover {
+    background: #ffffff26;
+}
+
+.labs-home > section {
+    margin: 0;
+    padding: clamp(0.85rem, 2vw, 1.25rem);
+    border: 1px solid var(--border);
+    border-radius: 0.65rem;
+}
+
+.labs-home > section > p {
+    max-inline-size: 90ch;
+}
+
+.labs-home .exercises {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.85rem;
+    margin-top: 1rem;
+}
+
+.labs-home .exercises a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-height: 9rem;
+    padding: 1rem;
+    border-radius: 0.6rem;
+    background: #f3f7fc;
+    color: var(--ink);
+}
+
+.labs-home .exercises a:hover,
+.labs-home .exercises a:focus-visible {
+    border-color: var(--accent);
+    background: #e6f0fa;
+}
+
+.labs-home .exercises strong {
+    color: var(--accent);
+    font-size: 1.25rem;
+}
+
+.lab-arrow {
+    margin-top: auto;
+    align-self: flex-end;
+    color: var(--accent);
+}
+
+@media (min-width: 58rem) {
+    .labs-home {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        align-items: start;
+    }
+
+    .labs-header,
+    .labs-overview {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 42rem) {
+    .labs-home .exercises {
+        grid-template-columns: 1fr;
+    }
+
+    .labs-home .exercises a {
+        min-height: auto;
+    }
+}
+
 @media (max-width: 25rem) {
     .avatar {
         width: 3rem;
