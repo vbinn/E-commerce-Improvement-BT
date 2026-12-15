@@ -1,6 +1,6 @@
 # Bài thực hành Advance Front-end
 **Môn:** Phát triển ứng dụng Web/TMĐT – GV: TS. Nguyễn Mạnh Tuấn
-**Sinh viên:** ………………………… **MSSV:** ………………… **Lớp:** …………
+**Sinh viên:** Nguyễn Văn Bình **MSSV:** 89244020111
 
 ---
 
