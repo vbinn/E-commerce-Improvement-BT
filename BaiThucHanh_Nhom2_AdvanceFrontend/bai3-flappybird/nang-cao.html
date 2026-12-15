@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<link rel="icon" href="data:,">
+<title>Flappy Bean – Bản nâng cao</title>
+<style>
+    * { box-sizing: border-box; }
+    body { font-family: "Segoe UI", Roboto, Arial, sans-serif; background: #2a1a0f; color: #f3e6d3; margin: 0; padding: 16px; text-align: center; }
+    h1 { margin: 4px 0; font-size: 26px; color: #f3dfb5; }
+    .sub { margin: 0 0 12px; color: #cdb89b; font-size: 14px; }
+    .stage { position: relative; width: 100%; max-width: 760px; margin: 0 auto; }
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 480 / 270; border-radius: 10px;
+             box-shadow: 0 10px 40px rgba(0,0,0,.5); touch-action: none; cursor: pointer; background: #7cc6f0; }
+    .bar { max-width: 760px; margin: 10px auto 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; font-size: 14px; }
+    .bar button { border: 0; border-radius: 6px; padding: 7px 14px; background: #f3dfb5; color: #2a1a0f; font-weight: 600; cursor: pointer; }
+    .bar label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+    kbd { background: #fff; color: #333; border-radius: 4px; padding: 0 6px; border-bottom: 3px solid #aaa; font-size: 12px; }
+    .notes { max-width: 760px; margin: 18px auto 0; text-align: left; background: rgba(255,255,255,.06); border-radius: 10px; padding: 14px 20px; font-size: 14px; line-height: 1.55; }
+    .notes h2 { font-size: 17px; margin: 4px 0 6px; color: #f3dfb5; }
+    .notes ul { margin: 4px 0 10px; padding-left: 20px; }
+    a { color: #f0c27b; }
+</style>
+</head>
+<body>
+
+<h1>Flappy Bean ☕ – bản nâng cao</h1>
+<p class="sub">Nhấn <kbd>↓</kbd> để vỗ cánh (cũng dùng được <kbd>Space</kbd>, <kbd>↑</kbd>, chạm màn hình) · <kbd>P</kbd> tạm dừng · <kbd>M</kbd> tắt tiếng</p>
+
+<div class="stage"><canvas id="game"></canvas></div>
+
+<div class="bar">
+    <button id="btnPause">❚❚ Tạm dừng</button>
+    <button id="btnMute">🔊 Âm thanh</button>
+    <label><input type="checkbox" id="chkEasy"> Chế độ dễ (khe rộng hơn)</label>
+    <a href="index.html">← Bản cơ bản</a>
+</div>
+
+<div class="notes">
+    <h2>Những gì đã sửa để game chơi mượt hơn</h2>
+    <ul>
+        <li><b>requestAnimationFrame + delta time</b> thay cho <code>setInterval</code>: khung hình vẽ theo tần số màn hình (60–120 Hz) nên không giật;
+            Interval của level (40/30/25/20 ms) vẫn quyết định tốc độ game – mỗi khung hình di chuyển đúng <code>dt / interval</code> “bước” logic.</li>
+        <li><b>Vỗ cánh kiểu Flappy Bird</b>: mỗi lần nhấn ↓ chim bật lên một đoạn cố định, có giới hạn tốc độ rơi – dễ điều khiển hơn kiểu “giữ để tăng tốc”.</li>
+        <li><b>Va chạm công bằng</b>: hitbox hình tròn nhỏ hơn hình con chim, chạm trần không chết; chỉ chết khi chạm ống hoặc mặt đất.</li>
+        <li><b>Ống sinh theo khoảng cách</b> (không theo số frame), khe luôn đủ rộng và vị trí khe không chênh quá xa ống trước nên luôn bay qua được.</li>
+        <li>Màn hình bắt đầu, tạm dừng (tự dừng khi chuyển tab), chơi lại bằng Enter, kỷ lục lưu trên máy, hiệu ứng lên level, âm thanh tạo bằng Web Audio, canvas nét trên màn hình Retina và co giãn theo điện thoại.</li>
+    </ul>
+    <h2>Đề xuất cải tiến tiếp</h2>
+    <ul>
+        <li>Bảng xếp hạng online (Firebase/Supabase) + đăng nhập để so điểm với cả lớp.</li>
+        <li>Vật phẩm: hạt cà phê vàng (+3 điểm), khiên chống va chạm 1 lần, đồng hồ làm chậm 5 giây.</li>
+        <li>Ống di chuyển lên xuống ở Level 3–4, gió ngang, ban đêm/mưa để đổi không khí.</li>
+        <li>Chọn nhân vật / skin, lưu tiến trình; chế độ 2 người chơi trên cùng bàn phím.</li>
+        <li>Đóng gói thành PWA để cài lên điện thoại và chơi offline.</li>
+    </ul>
+</div>
+
+<script>
+(function () {
+    "use strict";
+
+    /* ===================== CẤU HÌNH ===================== */
+    var W = 480, H = 270, GROUND_H = 22;
+    var LEVEL_INTERVAL = { 1: 40, 2: 30, 3: 25, 4: 20 };  // ms cho 1 bước logic – giữ đúng yêu cầu
+    var LEVEL_SCORE = { 2: 5, 3: 20, 4: 40 };
+    var WIN_SCORE = 50;
+    var GAP = { 1: 112, 2: 104, 3: 96, 4: 90 };          // khe hở giữa 2 ống theo level
+    var EASY_BONUS = 24;
+    var PIPE_W = 52, PIPE_SPACING = 180, PIPE_SPEED = 2.5; // px / bước logic
+    var GRAVITY = 0.36, FLAP = -5.0, MAX_FALL = 6.5;      // px / bước logic
+    var BIRD_X = 90, BIRD_R = 11;                         // hitbox tròn bán kính 11px
+
+    /* ===================== CANVAS (nét trên màn hình Retina) ===================== */
+    var canvas = document.getElementById("game");
+    var ctx = canvas.getContext("2d");
+    function resize() {
+        var dpr = Math.min(window.devicePixelRatio || 1, 3);
+        canvas.width = W * dpr; canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.imageSmoothingEnabled = true;
+    }
+    resize();
+    window.addEventListener("resize", resize);
+
+    /* ===================== ẢNH ===================== */
+    function img(src) { var i = new Image(); i.src = src; return i; }
+    var IMG = {
+        bg: img("images/background.png"),
+        bird: [img("images/bird.png"), img("images/bird-2.png")],
+        body: img("images/pipe-body.png"),
+        cap: img("images/pipe-cap.png")
+    };
+    var bodyPattern = null;
+    IMG.body.onload = function () { bodyPattern = ctx.createPattern(IMG.body, "repeat"); };
+
+    /* ===================== ÂM THANH (Web Audio, không cần file) ===================== */
+    var audio = null, muted = false;
+    function beep(freq, dur, type, vol, slideTo) {
+        if (muted) return;
+        try {
+            audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+            var t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+            o.type = type || "square"; o.frequency.setValueAtTime(freq, t);
+            if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+            g.gain.setValueAtTime(vol || 0.08, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur);
+        } catch (e) { /* trình duyệt không hỗ trợ – bỏ qua */ }
+    }
+    var SFX = {
+        flap: function () { beep(380, 0.09, "square", 0.05, 640); },
+        score: function () { beep(880, 0.07, "square", 0.05); setTimeout(function () { beep(1320, 0.09, "square", 0.05); }, 70); },
+        hit: function () { beep(200, 0.3, "sawtooth", 0.1, 60); },
+        level: function () { [523, 659, 784, 1046].forEach(function (f, i) { setTimeout(function () { beep(f, 0.12, "triangle", 0.09); }, i * 90); }); },
+        win: function () { [523, 659, 784, 659, 784, 1046].forEach(function (f, i) { setTimeout(function () { beep(f, 0.18, "triangle", 0.1); }, i * 130); }); }
+    };
+
+    /* ===================== KỶ LỤC (localStorage, có thể bị chặn) ===================== */
+    function loadBest() { try { return parseInt(localStorage.getItem("flappybean_best"), 10) || 0; } catch (e) { return 0; } }
+    function saveBest(v) { try { localStorage.setItem("flappybean_best", v); } catch (e) { /* bỏ qua */ } }
+    var best = loadBest();
+
+    /* ===================== TRẠNG THÁI GAME ===================== */
+    var state, bird, pipes, score, level, distSincePipe, lastGapY, bgX, groundX,
+        popups, particles, banner, overAt, clock;
+
+    function reset() {
+        state = "ready";      // ready | playing | paused | over | win
+        bird = { y: H / 2 - 20, vy: 0, wing: 0, wingT: 0 };
+        pipes = []; score = 0; level = 1;
+        distSincePipe = PIPE_SPACING - 60; lastGapY = H / 2 - 10;
+        bgX = 0; groundX = 0; popups = []; particles = []; banner = null; clock = 0;
+    }
+    reset();
+
+    function gapSize() { return GAP[level] + (document.getElementById("chkEasy").checked ? EASY_BONUS : 0); }
+
+    function spawnPipe() {
+        var gap = gapSize();
+        var minY = 30 + gap / 2, maxY = H - GROUND_H - 30 - gap / 2;
+        // khe mới không cách khe cũ quá 75px → luôn có đường bay
+        var lo = Math.max(minY, lastGapY - 75), hi = Math.min(maxY, lastGapY + 75);
+        var gy = lo + Math.random() * (hi - lo);
+        lastGapY = gy;
+        pipes.push({ x: W + 10, gapY: gy, gap: gap, passed: false });
+    }
+
+    function levelFor(s) {
+        if (s >= LEVEL_SCORE[4]) return 4;
+        if (s >= LEVEL_SCORE[3]) return 3;
+        if (s >= LEVEL_SCORE[2]) return 2;
+        return 1;
+    }
+
+    /* Va chạm hình tròn (chim) – hình chữ nhật (ống) */
+    function circleRect(cx, cy, r, rx, ry, rw, rh) {
+        var nx = Math.max(rx, Math.min(cx, rx + rw)), ny = Math.max(ry, Math.min(cy, ry + rh));
+        var dx = cx - nx, dy = cy - ny;
+        return dx * dx + dy * dy < r * r;
+    }
+
+    /* ===================== ĐIỀU KHIỂN ===================== */
+    function flap() {
+        if (state === "ready") { state = "playing"; }
+        if (state === "over" || state === "win") {
+            if (performance.now() - overAt > 600) { reset(); }   // tránh lỡ tay bấm chơi lại ngay
+            return;
+        }
+        if (state === "paused") { togglePause(); return; }
+        bird.vy = FLAP;
+        bird.wingT = 8;
+        SFX.flap();
+    }
+
+    function togglePause() {
+        if (state === "playing") state = "paused";
+        else if (state === "paused") { state = "playing"; last = performance.now(); }
+        document.getElementById("btnPause").textContent = state === "paused" ? "▶ Tiếp tục" : "❚❚ Tạm dừng";
+    }
+
+    function toggleMute() {
+        muted = !muted;
+        document.getElementById("btnMute").textContent = muted ? "🔇 Tắt tiếng" : "🔊 Âm thanh";
+    }
+
+    window.addEventListener("keydown", function (e) {
+        var k = e.key;
+        if (k === "ArrowDown" || k === "ArrowUp" || k === " " || k === "Spacebar") {
+            e.preventDefault();
+            if (!e.repeat) flap();          // giữ phím không bị vỗ liên tục
+        } else if (k === "Enter") {
+            if (state === "over" || state === "win" || state === "ready") flap();
+        } else if (k === "p" || k === "P" || k === "Escape") {
+            togglePause();
+        } else if (k === "m" || k === "M") {
+            toggleMute();
+        }
+    });
+    canvas.addEventListener("pointerdown", function (e) { e.preventDefault(); flap(); });
+    document.getElementById("btnPause").addEventListener("click", function () { togglePause(); this.blur(); });
+    document.getElementById("btnMute").addEventListener("click", function () { toggleMute(); this.blur(); });
+    document.getElementById("chkEasy").addEventListener("change", function () { this.blur(); });
+    // chuyển tab / thu nhỏ cửa sổ → tự tạm dừng
+    document.addEventListener("visibilitychange", function () { if (document.hidden && state === "playing") togglePause(); });
+    window.addEventListener("blur", function () { if (state === "playing") togglePause(); });
+
+    /* ===================== CẬP NHẬT 1 BƯỚC LOGIC (s ≤ 1) ===================== */
+    function step(s) {
+        clock += s;
+        if (bird.wingT > 0) bird.wingT -= s;
+
+        if (state === "ready") {                       // chim bay lơ lửng chờ bắt đầu
+            bird.y = H / 2 - 20 + Math.sin(clock * 0.12) * 6;
+            bgX -= 0.4 * s; groundX -= PIPE_SPEED * s;
+            return;
+        }
+        if (state !== "playing") return;
+
+        // chim: trọng lực + giới hạn tốc độ rơi
+        bird.vy = Math.min(bird.vy + GRAVITY * s, MAX_FALL);
+        bird.y += bird.vy * s;
+        if (bird.y < BIRD_R) { bird.y = BIRD_R; bird.vy = 0; }        // chạm trần: không chết
+
+        // cảnh nền chạy chậm hơn (parallax)
+        bgX -= 0.4 * s; groundX -= PIPE_SPEED * s;
+
+        // ống
+        distSincePipe += PIPE_SPEED * s;
+        if (distSincePipe >= PIPE_SPACING) { distSincePipe = 0; spawnPipe(); }
+
+        for (var i = 0; i < pipes.length; i++) {
+            var p = pipes[i];
+            p.x -= PIPE_SPEED * s;
+            var topH = p.gapY - p.gap / 2, botY = p.gapY + p.gap / 2;
+            if (circleRect(BIRD_X, bird.y, BIRD_R, p.x, -50, PIPE_W, topH + 50) ||
+                circleRect(BIRD_X, bird.y, BIRD_R, p.x, botY, PIPE_W, H - botY)) {
+                return die();
+            }
+            if (!p.passed && p.x + PIPE_W < BIRD_X - BIRD_R) {
+                p.passed = true;
+                score++;
+                SFX.score();
+                popups.push({ x: BIRD_X + 20, y: bird.y - 10, t: 30 });
+                var nl = levelFor(score);
+                if (nl !== level) { level = nl; banner = { text: "LEVEL " + level, t: 45 }; SFX.level(); }
+                if (score >= WIN_SCORE) return win();
+            }
+        }
+        pipes = pipes.filter(function (p) { return p.x > -PIPE_W - 20; });
+
+        if (bird.y + BIRD_R > H - GROUND_H) { bird.y = H - GROUND_H - BIRD_R; return die(); }
+    }
+
+    function die() {
+        state = "over"; overAt = performance.now();
+        SFX.hit();
+        if (score > best) { best = score; saveBest(best); }
+        for (var i = 0; i < 18; i++) particles.push(makeParticle(BIRD_X, bird.y, ["#6b3f22", "#a8693b", "#f3dfb5"]));
+    }
+    function win() {
+        state = "win"; overAt = performance.now();
+        SFX.win();
+        if (score > best) { best = score; saveBest(best); }
+        for (var i = 0; i < 120; i++) particles.push(makeParticle(W / 2, H / 3, ["#f1c40f", "#e74c3c", "#2ecc71", "#3498db", "#fff"]));
+    }
+    function makeParticle(x, y, colors) {
+        var a = Math.random() * Math.PI * 2, v = 1 + Math.random() * 4;
+        return { x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, t: 60 + Math.random() * 40,
+                 c: colors[(Math.random() * colors.length) | 0], s: 2 + Math.random() * 3 };
+    }
+    function stepEffects(s) {
+        popups.forEach(function (p) { p.t -= s; p.y -= 0.6 * s; });
+        popups = popups.filter(function (p) { return p.t > 0; });
+        particles.forEach(function (p) { p.vy += 0.12 * s; p.x += p.vx * s; p.y += p.vy * s; p.t -= s; });
+        particles = particles.filter(function (p) { return p.t > 0; });
+        if (banner) { banner.t -= s; if (banner.t <= 0) banner = null; }
+    }
+
+    /* ===================== VẼ ===================== */
+    function drawBackground() {
+        if (IMG.bg.complete && IMG.bg.naturalWidth) {
+            var x = bgX % W; if (x > 0) x -= W;
+            ctx.drawImage(IMG.bg, x, 0, W, H);
+            ctx.drawImage(IMG.bg, x + W, 0, W, H);
+        } else { ctx.fillStyle = "#7cc6f0"; ctx.fillRect(0, 0, W, H); }
+    }
+
+    function drawPipe(x, y, h, capAtBottom) {
+        if (h <= 0) return;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = bodyPattern || "#6aa339";
+        ctx.fillRect(0, 0, PIPE_W, h);
+        ctx.restore();
+        var capY = capAtBottom ? y + h - 20 : y;
+        if (IMG.cap.complete) ctx.drawImage(IMG.cap, x - 6, capY, PIPE_W + 12, 20);
+    }
+
+    function drawGround() {
+        var y = H - GROUND_H;
+        ctx.fillStyle = "#8b5a2b"; ctx.fillRect(0, y, W, GROUND_H);
+        ctx.fillStyle = "#5c8a3a"; ctx.fillRect(0, y, W, 5);
+        ctx.fillStyle = "rgba(0,0,0,.12)";
+        var off = groundX % 24; if (off > 0) off -= 24;
+        for (var x = off; x < W; x += 24) { ctx.beginPath(); ctx.moveTo(x, y + 5); ctx.lineTo(x + 12, y + 5); ctx.lineTo(x + 2, H); ctx.lineTo(x - 10, H); ctx.fill(); }
+    }
+
+    function drawBird() {
+        var angle = state === "ready" ? 0 : Math.max(-0.45, Math.min(1.1, bird.vy * 0.11));
+        var frame = bird.wingT > 0 ? 0 : (state === "ready" ? ((clock / 6) | 0) % 2 : 1);
+        ctx.save();
+        ctx.translate(BIRD_X, bird.y);
+        ctx.rotate(angle);
+        var im = IMG.bird[frame];
+        if (im.complete) ctx.drawImage(im, -22, -16, 44, 32);
+        ctx.restore();
+    }
+
+    function text(s, x, y, size, color, align, stroke) {
+        ctx.font = "bold " + size + "px 'Segoe UI', Roboto, Arial, sans-serif";
+        ctx.textAlign = align || "left";
+        ctx.lineJoin = "round";
+        if (stroke !== false) { ctx.lineWidth = Math.max(3, size / 6); ctx.strokeStyle = "rgba(43,22,10,.85)"; ctx.strokeText(s, x, y); }
+        ctx.fillStyle = color; ctx.fillText(s, x, y);
+    }
+
+    function panel(title, lines, color) {
+        ctx.fillStyle = "rgba(20,10,5,.55)"; ctx.fillRect(0, 0, W, H);
+        text(title, W / 2, 105, 34, color, "center");
+        lines.forEach(function (l, i) { text(l, W / 2, 140 + i * 24, 15, "#fff", "center"); });
+    }
+
+    function drawParticles() {
+        particles.forEach(function (p) { ctx.globalAlpha = Math.min(1, p.t / 30); ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.s, p.s); });
+        ctx.globalAlpha = 1;
+    }
+
+    function draw() {
+        drawBackground();
+        pipes.forEach(function (p) {
+            var topH = p.gapY - p.gap / 2, botY = p.gapY + p.gap / 2;
+            drawPipe(p.x, 0, topH, true);
+            drawPipe(p.x, botY, H - GROUND_H - botY, false);
+        });
+        drawGround();
+        if (state !== "over" || particles.length < 10) drawBird();
+
+        if (state !== "win") drawParticles();
+        popups.forEach(function (p) { ctx.globalAlpha = Math.min(1, p.t / 15); text("+1", p.x, p.y, 16, "#ffe082"); });
+        ctx.globalAlpha = 1;
+
+        // HUD: Level góc trên bên trái, điểm ở giữa, kỷ lục bên phải
+        text("LEVEL " + level, 10, 26, 18, "#ffcf6e", "left");
+        text(String(score), W / 2, 40, 32, "#fff", "center");
+        text("Kỷ lục " + best, W - 10, 26, 14, "#fff", "right");
+
+        // thanh tiến độ tới chiến thắng
+        ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.fillRect(10, 34, 90, 5);
+        ctx.fillStyle = "#ffcf6e"; ctx.fillRect(10, 34, 90 * Math.min(1, score / WIN_SCORE), 5);
+
+        if (banner) {
+            ctx.globalAlpha = Math.min(1, banner.t / 12);
+            text(banner.text + "!", W / 2, 120, 36, "#ffcf6e", "center");
+            text("Tốc độ tăng – interval " + LEVEL_INTERVAL[level] + " ms", W / 2, 145, 14, "#fff", "center");
+            ctx.globalAlpha = 1;
+        }
+
+        if (state === "ready") panel("Flappy Bean", ["Nhấn ↓ (hoặc chạm màn hình) để bắt đầu", "Qua 50 ống tre để chiến thắng"], "#ffcf6e");
+        if (state === "paused") panel("Tạm dừng", ["Nhấn P hoặc ↓ để chơi tiếp"], "#fff");
+        if (state === "over") panel("GAME OVER", ["Điểm: " + score + "   ·   Level " + level + "   ·   Kỷ lục: " + best, "Nhấn Enter / ↓ để chơi lại"], "#ff6b5b");
+        if (state === "win") panel("CHIẾN THẮNG! 🏆", ["Bạn đã qua " + WIN_SCORE + " ống tre", "Nhấn Enter / ↓ để chơi lại"], "#7dff9a");
+        if (state === "win") drawParticles();   // pháo giấy vẽ trên cùng
+    }
+
+    /* ===================== VÒNG LẶP: requestAnimationFrame + delta time ===================== */
+    var last = performance.now();
+    function loop(now) {
+        var dt = Math.min(now - last, 100);   // tránh “nhảy cóc” khi tab bị treo
+        last = now;
+        // Số bước logic tương ứng thời gian dt ở level hiện tại (interval càng nhỏ → game càng nhanh)
+        var steps = dt / LEVEL_INTERVAL[level];
+        // chia nhỏ ≤ 1 bước/lần để va chạm chính xác khi FPS thấp
+        while (steps > 0) {
+            var s = Math.min(1, steps);
+            step(s);
+            stepEffects(s);
+            steps -= s;
+        }
+        draw();
+        requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    // Cho phép kiểm thử từ Console
+    window.FlappyBean = { get state() { return state; }, get score() { return score; }, get level() { return level; },
+        setScore: function (v) { score = v; level = levelFor(v); },
+        debug: function () { return { bird: bird, pipes: pipes, birdX: BIRD_X }; } };
+})();
+</script>
+</body>
+</html>

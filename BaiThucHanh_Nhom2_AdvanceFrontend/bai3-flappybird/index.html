@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Flappy Bean – Bản cơ bản (theo hướng dẫn W3Schools)</title>
+<style>
+    body { font-family: "Segoe UI", Arial, sans-serif; text-align: center; background: #f2efe9; margin: 0; padding: 20px; }
+    h1 { margin: 0 0 4px; color: #3b2414; }
+    p.guide { color: #555; margin: 0 0 12px; }
+    canvas { border: 3px solid #3b2414; border-radius: 6px; background-color: #d6f0fb; max-width: 100%; }
+    kbd { background: #fff; border: 1px solid #bbb; border-bottom-width: 3px; border-radius: 4px; padding: 1px 6px; }
+    button { margin-top: 10px; padding: 8px 18px; font-size: 15px; border: 0; border-radius: 6px; background: #3b2414; color: #fff; cursor: pointer; }
+    a { color: #8a5a2b; }
+</style>
+</head>
+<body onload="startGame()">
+
+<h1>Flappy Bean ☕</h1>
+<p class="guide">Giữ phím <kbd>↓</kbd> (mũi tên xuống) để bay lên, thả ra để rơi xuống. Qua 50 ống tre là thắng!</p>
+<!-- canvas được myGameArea.start() chèn vào đây -->
+<div id="gameWrap"></div>
+<button onclick="restartGame()">Chơi lại</button>
+<p><a href="nang-cao.html">→ Bản nâng cao (chơi mượt hơn)</a></p>
+
+<script>
+/* =====================================================================
+   FLAPPY BIRD – làm theo hướng dẫn "HTML Game" của W3Schools
+   (component, myGameArea, gravity, obstacles, score)
+   Phần sửa / thêm theo yêu cầu bài:
+     (1) Hình chim & ống khói thay bằng hình riêng: chim "hạt cà phê"
+         và ống tre (images/bird.png, pipe-body.png, pipe-cap.png)
+     (2) Level hiển thị góc trên bên trái
+         5 điểm → Level 2; 20 → Level 3; 40 → Level 4; 50 → dừng & thắng
+         Interval: Level 1 = 40, Level 2 = 30, Level 3 = 25, Level 4 = 20
+     (3) Bỏ sự kiện mousedown, thay bằng keydown phím mũi tên xuống
+   ===================================================================== */
+
+var myGamePiece;        // con chim
+var myObstacles = [];   // các ống tre
+var myScore;            // chữ điểm
+var myLevel;            // chữ level (góc trên bên trái)
+var myBackground;
+
+var score = 0;
+var level = 1;
+
+// (2) Interval (ms) của từng level và mốc điểm để lên level
+var LEVEL_INTERVAL = { 1: 40, 2: 30, 3: 25, 4: 20 };
+var LEVEL_SCORE    = { 2: 5, 3: 20, 4: 40 };
+var WIN_SCORE      = 50;
+
+// (1) Ảnh riêng cho ống tre
+var pipeBody = new Image(); pipeBody.src = "images/pipe-body.png";
+var pipeCap  = new Image(); pipeCap.src  = "images/pipe-cap.png";
+var birdUp   = "images/bird.png";
+var birdDown = "images/bird-2.png";
+
+function startGame() {
+    myGamePiece = new component(46, 34, birdUp, 10, 120, "image");
+    myGamePiece.gravity = 0.05;
+    myBackground = new component(480, 270, "images/background.png", 0, 0, "image");
+    myScore = new component("bold 22px", "Consolas, monospace", "#3b2414", 330, 32, "text");
+    myLevel = new component("bold 22px", "Consolas, monospace", "#c0392b", 10, 32, "text");   // góc trên bên trái
+    myGameArea.start();
+}
+
+var myGameArea = {
+    canvas : document.createElement("canvas"),
+    start : function() {
+        this.canvas.width = 480;
+        this.canvas.height = 270;
+        this.context = this.canvas.getContext("2d");
+        document.getElementById("gameWrap").appendChild(this.canvas);
+        this.frameNo = 0;
+        this.running = true;
+        this.interval = setInterval(updateGameArea, LEVEL_INTERVAL[level]);
+    },
+    clear : function() {
+        this.context.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    },
+    stop : function() {
+        clearInterval(this.interval);
+        this.running = false;
+    },
+    // (2) đổi tốc độ khung hình khi lên level
+    setSpeed : function(ms) {
+        clearInterval(this.interval);
+        this.interval = setInterval(updateGameArea, ms);
+    }
+};
+
+function component(width, height, color, x, y, type) {
+    this.type = type;
+    if (type == "image") {
+        this.image = new Image();
+        this.image.src = color;
+    }
+    this.width = width;
+    this.height = height;
+    this.speedX = 0;
+    this.speedY = 0;
+    this.x = x;
+    this.y = y;
+    this.gravity = 0;
+    this.gravitySpeed = 0;
+    this.update = function() {
+        var ctx = myGameArea.context;
+        if (this.type == "text") {
+            ctx.font = this.width + " " + this.height;
+            ctx.fillStyle = color;
+            ctx.fillText(this.text, this.x, this.y);
+        } else if (this.type == "image") {
+            ctx.drawImage(this.image, this.x, this.y, this.width, this.height);
+        } else if (this.type == "pipe-top" || this.type == "pipe-bottom") {
+            // (1) ống tre: thân lặp hoa văn + đầu ống ở phía miệng
+            ctx.save();
+            ctx.translate(this.x, this.y);
+            ctx.fillStyle = ctx.createPattern(pipeBody, "repeat");
+            ctx.fillRect(0, 0, this.width, this.height);
+            ctx.restore();
+            var capY = (this.type == "pipe-top") ? this.y + this.height - 18 : this.y;
+            ctx.drawImage(pipeCap, this.x - 5, capY, this.width + 10, 18);
+        } else {
+            ctx.fillStyle = color;
+            ctx.fillRect(this.x, this.y, this.width, this.height);
+        }
+    };
+    this.newPos = function() {
+        this.gravitySpeed += this.gravity;
+        this.x += this.speedX;
+        this.y += this.speedY + this.gravitySpeed;
+        this.hitBottom();
+        this.hitTop();
+    };
+    this.hitBottom = function() {
+        var rockbottom = myGameArea.canvas.height - this.height;
+        if (this.y > rockbottom) {
+            this.y = rockbottom;
+            this.gravitySpeed = 0;
+        }
+    };
+    this.hitTop = function() {
+        if (this.y < 0) {
+            this.y = 0;
+            this.gravitySpeed = 0;
+        }
+    };
+    this.crashWith = function(otherobj) {
+        var myleft = this.x;
+        var myright = this.x + (this.width);
+        var mytop = this.y;
+        var mybottom = this.y + (this.height);
+        var otherleft = otherobj.x;
+        var otherright = otherobj.x + (otherobj.width);
+        var othertop = otherobj.y;
+        var otherbottom = otherobj.y + (otherobj.height);
+        var crash = true;
+        if ((mybottom < othertop) || (mytop > otherbottom) || (myright < otherleft) || (myleft > otherright)) {
+            crash = false;
+        }
+        return crash;
+    };
+}
+
+function updateGameArea() {
+    var x, height, gap, minHeight, maxHeight, minGap, maxGap;
+    for (var i = 0; i < myObstacles.length; i += 1) {
+        if (myGamePiece.crashWith(myObstacles[i])) {
+            endGame("GAME OVER", "#c0392b");
+            return;
+        }
+    }
+    myGameArea.clear();
+    myBackground.update();
+    myGameArea.frameNo += 1;
+    if (myGameArea.frameNo == 1 || everyinterval(150)) {
+        x = myGameArea.canvas.width;
+        minHeight = 20;
+        maxHeight = 200;
+        height = Math.floor(Math.random() * (maxHeight - minHeight + 1) + minHeight);
+        minGap = 50;
+        maxGap = 200;
+        gap = Math.floor(Math.random() * (maxGap - minGap + 1) + minGap);
+        var top = new component(50, height, "", x, 0, "pipe-top");
+        var bottom = new component(50, x - height - gap, "", x, height + gap, "pipe-bottom");
+        top.pair = bottom;              // đánh dấu cặp ống để tính điểm 1 lần
+        myObstacles.push(top);
+        myObstacles.push(bottom);
+    }
+    for (i = 0; i < myObstacles.length; i += 1) {
+        myObstacles[i].x += -1;
+        myObstacles[i].update();
+        // Tính điểm: chim bay qua hết 1 cặp ống thì +1
+        if (myObstacles[i].pair && !myObstacles[i].passed &&
+            myObstacles[i].x + myObstacles[i].width < myGamePiece.x) {
+            myObstacles[i].passed = true;
+            score += 1;
+            checkLevel();
+        }
+    }
+    // bỏ các ống đã ra khỏi màn hình cho nhẹ
+    myObstacles = myObstacles.filter(function (o) { return o.x + o.width > -20; });
+
+    myScore.text = "SCORE: " + score;
+    myScore.update();
+    myLevel.text = "LEVEL " + level;
+    myLevel.update();
+    myGamePiece.newPos();
+    myGamePiece.update();
+
+    if (score >= WIN_SCORE) {
+        endGame("CHIẾN THẮNG!", "#1e8449");
+    }
+}
+
+// (2) Kiểm tra lên level và đổi interval
+function checkLevel() {
+    var newLevel = 1;
+    if (score >= LEVEL_SCORE[4]) newLevel = 4;
+    else if (score >= LEVEL_SCORE[3]) newLevel = 3;
+    else if (score >= LEVEL_SCORE[2]) newLevel = 2;
+    if (newLevel != level) {
+        level = newLevel;
+        myGameArea.setSpeed(LEVEL_INTERVAL[level]);
+    }
+}
+
+function endGame(msg, color) {
+    myGameArea.stop();
+    var ctx = myGameArea.context;
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.fillRect(0, 0, 480, 270);
+    ctx.font = "34px 'Arial Black', Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#fff";
+    ctx.fillText(msg, 240, 130);
+    ctx.font = "18px Consolas, monospace";
+    ctx.fillText("Điểm: " + score + "  ·  Level " + level, 240, 165);
+    ctx.textAlign = "start";
+}
+
+function everyinterval(n) {
+    if ((myGameArea.frameNo / n) % 1 == 0) {return true;}
+    return false;
+}
+
+function accelerate(n) {
+    if (!myGameArea.running) return;
+    myGamePiece.gravity = n;
+    myGamePiece.image.src = (n < 0) ? birdUp : birdDown;   // vỗ cánh khi bay lên
+}
+
+// (3) Thay mousedown/mouseup của nút ACCELERATE bằng phím mũi tên xuống
+window.addEventListener("keydown", function (e) {
+    if (e.key == "ArrowDown" || e.keyCode == 40) {
+        e.preventDefault();          // không cho trang cuộn xuống
+        accelerate(-0.2);
+    }
+});
+window.addEventListener("keyup", function (e) {
+    if (e.key == "ArrowDown" || e.keyCode == 40) {
+        accelerate(0.05);
+    }
+});
+
+function restartGame() {
+    myGameArea.stop();
+    myObstacles = [];
+    score = 0;
+    level = 1;
+    myGamePiece = new component(46, 34, birdUp, 10, 120, "image");
+    myGamePiece.gravity = 0.05;
+    myGameArea.frameNo = 0;
+    myGameArea.running = true;
+    myGameArea.interval = setInterval(updateGameArea, LEVEL_INTERVAL[level]);
+}
+</script>
+</body>
+</html>

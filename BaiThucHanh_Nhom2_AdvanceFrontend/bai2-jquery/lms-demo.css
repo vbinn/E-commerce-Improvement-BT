@@ -1,0 +1,45 @@
+/* Giao diện mô phỏng trang khoá học Moodle (chỉ để chạy thử script) */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; background: #f5f6f8; color: #1d2125; }
+.lms-nav { background: #005c5c; color: #fff; padding: 12px 24px; font-size: 18px; }
+.lms-nav b { color: #f3a712; }
+.demo-tag { font-size: 12px; background: rgba(255,255,255,.18); padding: 2px 8px; border-radius: 10px; margin-left: 8px; }
+.layout { display: flex; gap: 20px; padding: 20px; align-items: flex-start; }
+.course-content { flex: 1; min-width: 0; background: #fff; border-radius: 8px; padding: 20px 26px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.page-header .crumb { color: #6a737b; font-size: 13px; }
+.page-header h1 { margin: 4px 0 16px; font-size: 26px; }
+ul.topics, ul.section { list-style: none; margin: 0; padding: 0; }
+li.course-section { border-bottom: 1px solid #dee2e6; padding: 10px 0 14px; }
+.sectionname { font-size: 19px; margin: 6px 0 8px; }
+.sectionname a { color: #0f6cbf; text-decoration: none; }
+.activity-item { padding: 8px 10px; border-radius: 6px; }
+.activity-item:hover { background: #f8f9fa; }
+.activity-grid { display: grid; grid-template-columns: 34px 1fr; column-gap: 8px; align-items: center; }
+.activity-icon { font-size: 20px; text-align: center; }
+.activityname a { color: #0f6cbf; text-decoration: none; font-weight: 500; }
+.accesshide { position: absolute; left: -10000px; }
+.activity-dates { grid-column: 2; font-size: 13px; color: #495057; margin-top: 3px; }
+.activity-dates .description-inner { display: flex; flex-wrap: wrap; gap: 14px; }
+.activity-dates strong { font-weight: 600; }
+.modtype_assign .activity-icon { background: #fde7f0; border-radius: 6px; }
+
+.runner { width: 420px; flex-shrink: 0; position: sticky; top: 20px; background: #fff; border-radius: 8px; padding: 16px 18px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.runner h2 { margin: 0 0 6px; font-size: 18px; }
+.runner .hint { font-size: 13px; color: #6a737b; margin-top: 0; }
+.runner button { display: block; width: 100%; margin-bottom: 8px; padding: 9px; border: 0; border-radius: 6px; background: #0f6cbf; color: #fff; font-size: 14px; cursor: pointer; }
+.runner button.ghost { background: #e9ecef; color: #333; }
+#out { font-family: Consolas, "Courier New", monospace; font-size: 12.5px; background: #1e1e1e; color: #e6e6e6; border-radius: 6px; padding: 10px; min-height: 120px; max-height: 70vh; overflow: auto; white-space: pre-wrap; }
+#out .sep { color: #888; margin: 6px 0; }
+#out table { border-collapse: collapse; margin-top: 8px; width: 100%; }
+#out th, #out td { border: 1px solid #444; padding: 3px 6px; text-align: left; vertical-align: top; }
+#out th { background: #333; }
+.activity-header { background: #f8f9fa; border-radius: 6px; padding: 10px 14px; margin-bottom: 12px; }
+.activity-header .activity-dates .description-inner { gap: 20px; }
+table.generaltable { border-collapse: collapse; width: 100%; }
+table.generaltable th, table.generaltable td { border: 1px solid #dee2e6; padding: 8px; text-align: left; }
+table.generaltable th { width: 35%; background: #f8f9fa; }
+
+@media (max-width: 900px) {
+  .layout { flex-direction: column; }
+  .runner { width: 100%; position: static; }
+}
